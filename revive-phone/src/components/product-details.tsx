@@ -103,7 +103,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
   }, [product.specifications])
 
   const inCart = items.find(
-    (item) => String(item.productId) === String(product.id)
+    (item) => String(item.id) === String(product.id)
   )
 
   /*
@@ -474,7 +474,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
               "
               onClick={() =>
                 addItem({
-                        productId: String(product.id),
+                        id: String(product.id),
                         title: product.name,
                         price: Number(product.price),
                         qty: quantity,
