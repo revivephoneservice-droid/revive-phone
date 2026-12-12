@@ -38,7 +38,7 @@ export function RelatedProducts() {
 
       <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {shortProducts.map((product) => (
-          <article key={product.name} className="group overflow-hidden rounded-3xl bg-card">
+          <article key={product.id} className="group overflow-hidden rounded-3xl bg-card">
             <div className="relative aspect-square overflow-hidden bg-muted/30">
               <Image
                 src={product.image_url || "/placeholder.svg"}

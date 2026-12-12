@@ -37,6 +37,7 @@ export interface AdminProduct {
 export interface Category {
   id: string;
   name: string;
+  slug: string;
 }
 
 export interface DraftPhoto {
@@ -228,8 +229,7 @@ export function validateProductDraft(draft: ProductDraft): void {
   if (!draft.category_id) throw new Error("Выберите категорию товара.");
   integerField(draft.price, "Цена", 1);
   const stock = integerField(draft.stock_quantity, "Остаток");
-  if (draft.warranty_months.trim())
-    integerField(draft.warranty_months, "Гарантия");
+  integerField(draft.warranty_months, "Гарантия, месяцев", 0);
   // Existing products.sku is numeric, not text. Never invent alphanumeric SKUs.
   if (draft.sku.trim() && !/^\d{1,15}$/.test(draft.sku.trim())) {
     throw new Error("Артикул: до 15 цифр, без букв и пробелов.");
@@ -270,9 +270,7 @@ export function productPayload(draft: ProductDraft, uploadedUrls: string[]) {
     stock_quantity: integerField(draft.stock_quantity, "Остаток"),
     sku: draft.sku.trim() || null,
     color: draft.color.trim() || null,
-    warranty_months: draft.warranty_months.trim()
-      ? integerField(draft.warranty_months, "Гарантия")
-      : null,
+    warranty_months: integerField(draft.warranty_months, "Гарантия, месяцев", 0),
     availability_status: draft.availability_status,
     is_active: draft.is_active,
     image_url: images[0] ?? null,

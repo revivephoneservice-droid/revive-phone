@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CATEGORIES } from "@/lib/accessories";
-import type { CategoryKey } from "@/lib/accessories";
+import type { CatalogCategory } from "@/lib/catalog-categories";
 import type { CatalogFilters as FilterValues } from "@/lib/catalog-utils";
 
 interface Props {
   filters: FilterValues;
+  categories: CatalogCategory[];
   brands: string[];
   maxPrice: number;
   onChange: (filters: FilterValues) => void;
@@ -15,6 +15,7 @@ interface Props {
 
 export function CatalogFilters({
   filters,
+  categories,
   brands,
   maxPrice,
   onChange,
@@ -34,7 +35,7 @@ export function CatalogFilters({
     setPriceError("");
   }, [priceRange]);
 
-  function toggleCategory(key: CategoryKey) {
+  function toggleCategory(key: string) {
     onChange({
       ...filters,
       categories: filters.categories.includes(key)
@@ -97,18 +98,18 @@ export function CatalogFilters({
       </div>
       <fieldset className="space-y-3">
         <legend className="mb-3 text-sm font-semibold">Категорія</legend>
-        {CATEGORIES.map((category) => (
+        {categories.map((category) => (
           <label
-            key={category.key}
+            key={category.id}
             className="flex cursor-pointer items-center gap-3 text-sm"
           >
             <input
               type="checkbox"
               className="size-4 accent-current"
-              checked={filters.categories.includes(category.key)}
-              onChange={() => toggleCategory(category.key)}
+              checked={filters.categories.includes(category.slug)}
+              onChange={() => toggleCategory(category.slug)}
             />
-            <span>{category.label}</span>
+            <span>{category.name}</span>
           </label>
         ))}
       </fieldset>

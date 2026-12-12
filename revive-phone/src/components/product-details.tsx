@@ -103,7 +103,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
   }, [product.specifications])
 
   const inCart = items.find(
-    (item) => String(item.id) === String(product.id)
+    (item) => String(item.productId) === String(product.id)
   )
 
   /*
@@ -155,6 +155,18 @@ export function ProductDetail({ product }: ProductDetailProps) {
 
   const isOutOfStock =
     product.availability_status === "out_of_stock"
+
+  // Старые товары могут не иметь срока гарантии. Не подставляем выдуманные 12 месяцев.
+  const warrantyMonths = product.warranty_months
+  const hasWarranty =
+    typeof warrantyMonths === "number" &&
+    Number.isInteger(warrantyMonths) &&
+    warrantyMonths > 0
+  const warrantyLabel = hasWarranty
+    ? `${warrantyMonths} міс.`
+    : warrantyMonths === 0
+      ? "Без гарантії"
+      : "Не вказана"
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
@@ -384,12 +396,12 @@ export function ProductDetail({ product }: ProductDetailProps) {
               {availability.label}
             </div>
 
-            <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-              <ShieldCheck className="size-5 shrink-0" />
-
-              Офіційна гарантія{" "}
-              {product.warranty_months ?? 12} міс.
-            </div>
+            {(hasWarranty || warrantyMonths === 0) && (
+              <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                {hasWarranty && <ShieldCheck className="size-5 shrink-0" />}
+                Гарантія на товар: {warrantyLabel}
+              </div>
+            )}
           </div>
 
           {/* ================================================= */}
@@ -462,18 +474,22 @@ export function ProductDetail({ product }: ProductDetailProps) {
               "
               onClick={() =>
                 addItem({
-                  id: String(product.id),
-                  title: product.name,
-                  price: Number(product.price),
-                  qty: quantity,
-                  image:
-                    selectedImage ||
-                    product.image_url ||
-                    "/placeholder.svg",
-                  variant:
-                    product.color ||
-                    "Default",
-                })
+                        productId: String(product.id),
+                        title: product.name,
+                        price: Number(product.price),
+                        qty: quantity,
+                        image:
+                          selectedImage ||
+                          product.image_url ||
+                          "/placeholder.svg",
+                        variantId:
+                          product.color ||
+                          "Default",
+                        colorKey: product.color || "default",
+                        colorName: product.color || "Default Color",
+                        colorHex: "#000000", // Default or dynamic value
+                        size: "Default Size", // Default or dynamic value
+                      })
               }
             >
               {isOutOfStock
@@ -574,9 +590,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 
               <InfoRow
                 label="Гарантія"
-                value={`${
-                  product.warranty_months ?? 12
-                } міс.`}
+                value={warrantyLabel}
               />
 
               <InfoRow

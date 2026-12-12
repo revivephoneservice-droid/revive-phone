@@ -1,23 +1,22 @@
-import { CATEGORY_MAP, CATEGORIES, PRICE_MIN } from "@/lib/accessories";
-import type { Accessory, CategoryKey } from "@/lib/accessories";
+import { PRICE_MIN } from "@/lib/accessories";
+import { categoryFromParam, categoryIdsForSlugs } from "@/lib/catalog-categories";
+import type { CatalogCategory } from "@/lib/catalog-categories";
+import type { Accessory } from "@/lib/accessories";
 
 export type CatalogSort = "newest" | "price-asc" | "price-desc";
 export type CatalogFilters = {
-  categories: CategoryKey[];
+  categories: string[];
   brands: string[];
   // null means no upper price limit: a newly added expensive product stays visible.
   price: [number, number | null];
 };
 
-export function categoryFromParam(value: string | null): CategoryKey | null {
-  return CATEGORIES.find((category) => category.key === value)?.key ?? null;
-}
-
 export function createCatalogFilters(
   category: string | null = null,
+  categories: CatalogCategory[] = [],
 ): CatalogFilters {
-  const key = categoryFromParam(category);
-  return { categories: key ? [key] : [], brands: [], price: [PRICE_MIN, null] };
+  const slug = categoryFromParam(category, categories);
+  return { categories: slug ? [slug] : [], brands: [], price: [PRICE_MIN, null] };
 }
 
 export function normalizeCatalogProduct(product: Accessory): Accessory {
@@ -60,11 +59,10 @@ export function filterCatalog(
   filters: CatalogFilters,
   searchQuery: string,
   sort: CatalogSort,
+  categories: CatalogCategory[] = [],
 ): Accessory[] {
   const query = searchQuery.trim().toLocaleLowerCase();
-  const categoryIds = new Set(
-    filters.categories.map((key) => CATEGORY_MAP[key]),
-  );
+  const categoryIds = categoryIdsForSlugs(filters.categories, categories);
   const brands = new Set(
     filters.brands.map((brand) => brand.trim().toLocaleLowerCase()),
   );
@@ -79,7 +77,7 @@ export function filterCatalog(
           .includes(query),
       );
     const matchesCategory =
-      !categoryIds.size || categoryIds.has(product.category_id ?? "");
+      !filters.categories.length || categoryIds.has(product.category_id ?? "");
     const matchesBrand =
       !brands.size ||
       brands.has((product.brand ?? "").trim().toLocaleLowerCase());

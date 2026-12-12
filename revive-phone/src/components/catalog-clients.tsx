@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -28,6 +28,7 @@ import type {
   CatalogSort,
 } from "@/lib/catalog-utils";
 import type { Accessory } from "@/lib/accessories";
+import type { CatalogCategory } from "@/lib/catalog-categories";
 import { createClient } from "@/lib/supabase";
 import { ProductCard } from "./product-cart";
 import { SearchComponent } from "./SearchComponent";
@@ -54,21 +55,29 @@ function CatalogContent() {
   const router = useRouter();
   const categoryParam = searchParams?.get("category") ?? null;
   const [filters, setFilters] = useState<FilterValues>(() =>
-    createCatalogFilters(categoryParam),
+    createCatalogFilters(),
   );
   const [sort, setSort] = useState<CatalogSort>("newest");
   const [page, setPage] = useState(1);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [products, setProducts] = useState<Accessory[]>([]);
+  const [categories, setCategories] = useState<CatalogCategory[]>([]);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+  const lastCategoryParam = useRef<string | null | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
-    setFilters(createCatalogFilters(categoryParam));
+    if (!categoriesLoaded || lastCategoryParam.current === categoryParam) return;
+    lastCategoryParam.current = categoryParam;
+    setFilters((current) => ({
+      ...current,
+      categories: createCatalogFilters(categoryParam, categories).categories,
+    }));
     setPage(1);
-  }, [categoryParam]);
+  }, [categoryParam, categories, categoriesLoaded]);
 
   useEffect(() => {
     let mounted = true;
@@ -95,10 +104,21 @@ function CatalogContent() {
           );
           if (!data || data.length < batchSize) break;
         }
-        if (mounted) setProducts(rows);
+        const { data: categoryRows, error: categoryError } = await supabase
+          .from("categories")
+          .select("id, name, slug")
+          .order("name");
+        if (categoryError) throw categoryError;
+        if (mounted) {
+          setCategories((categoryRows ?? []) as CatalogCategory[]);
+          setCategoriesLoaded(true);
+          setProducts(rows);
+        }
       } catch {
         if (mounted) {
           setProducts([]);
+          setCategories([]);
+          setCategoriesLoaded(false);
           setError(
             "Не вдалося завантажити каталог. Перевірте з’єднання та спробуйте ще раз.",
           );
@@ -135,8 +155,8 @@ function CatalogContent() {
     [products],
   );
   const filtered = useMemo(
-    () => filterCatalog(products, filters, searchQuery, sort),
-    [products, filters, searchQuery, sort],
+    () => filterCatalog(products, filters, searchQuery, sort, categories),
+    [products, filters, searchQuery, sort, categories],
   );
   const pagination = catalogPage(filtered, page, 12);
 
@@ -247,6 +267,7 @@ function CatalogContent() {
           <div className="lg:sticky lg:top-44">
             <CatalogFilters
               filters={filters}
+              categories={categories}
               brands={brands}
               maxPrice={maxPrice}
               onChange={handleChange}

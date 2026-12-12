@@ -40,6 +40,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createClient } from "@/lib/supabase";
+import { CategoryManager } from "@/components/category-manager";
 import {
   AVAILABILITY_OPTIONS,
   IMAGE_TYPES,
@@ -60,6 +61,7 @@ import type {
   DraftSpecification,
   ProductDraft,
 } from "@/lib/admin-products";
+import Link from "next/link";
 
 const selectClass =
   "h-10 w-full rounded-md border border-input bg-background px-3 text-sm disabled:opacity-50";
@@ -177,7 +179,7 @@ export default function AdminDashboard() {
       };
       const [rows, categoryResult] = await Promise.all([
         readAllProducts(),
-        supabase.from("categories").select("id, name").order("name"),
+        supabase.from("categories").select("id, name, slug").order("name"),
       ]);
       if (categoryResult.error) throw categoryResult.error;
       if (version !== loadVersion.current) return;
@@ -367,6 +369,9 @@ export default function AdminDashboard() {
     if (!form || mutationLock.current || !authorized) return;
     setFormError("");
     try {
+      if (!form.warranty_months.trim()) {
+        throw new Error("Выберите, предоставляется ли гарантия на товар.");
+      }
       validateProductDraft(form);
     } catch (error) {
       setFormError(readableError(error));
@@ -494,6 +499,17 @@ export default function AdminDashboard() {
           <p className="mt-1 text-sm text-muted-foreground">
             Товары, фотографии, характеристики и остатки.
           </p>
+            <Button
+            style={{ display: "flex", justifyContent: "center", alignItems: "center", flexDirection: "row"}}
+              variant="outline"
+              disabled={loading || saving || deleting}
+              onClick={() => void loadProducts()}
+              aria-label="До сторінки обміну та ремонту"
+            >
+              <Link href="/admin/trade-in">
+                Обмін та ремонт
+              </Link>
+            </Button>
         </div>
         <div className="flex gap-2">
           <Button
@@ -535,6 +551,9 @@ export default function AdminDashboard() {
             <X className="size-4" />
           </button>
         </div>
+      )}
+      {authorized && (
+        <CategoryManager supabase={supabase} categories={categories} products={products} onChanged={setCategories} />
       )}
       {authorized && (
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -814,19 +833,44 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="product-warranty">Гарантия, месяцев</Label>
-                    <Input
-                      id="product-warranty"
-                      type="number"
-                      min="0"
-                      max="2147483647"
-                      step="1"
-                      placeholder="Не указана"
-                      value={form.warranty_months}
-                      onChange={(event) =>
-                        patchForm({ warranty_months: event.target.value })
+                    <Label htmlFor="product-warranty-type">Гарантия на товар *</Label>
+                    <select
+                      id="product-warranty-type"
+                      className={selectClass}
+                      required
+                      value={
+                        form.warranty_months === "0" ? "none" : "yes"
                       }
-                    />
+                      onChange={(event) =>
+                        patchForm({
+                          warranty_months:
+                            event.target.value === "none" ? "0" : "",
+                        })
+                      }
+                    >
+                      <option value="yes">Гарантия предоставляется</option>
+                      <option value="none">Без гарантии</option>
+                    </select>
+                    {form.warranty_months !== "0" && (
+                        <div className="space-y-2">
+                          <Label htmlFor="product-warranty">Срок гарантии, месяцев *</Label>
+                          <Input
+                            id="product-warranty"
+                            type="number"
+                            min="1"
+                            max="2147483647"
+                            step="1"
+                            required
+                            value={form.warranty_months}
+                            onChange={(event) =>
+                              patchForm({ warranty_months: event.target.value })
+                            }
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            Укажите фактический срок; без него сохранить товар нельзя.
+                          </p>
+                        </div>
+                      )}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="product-availability">Наличие</Label>
