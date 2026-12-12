@@ -31,7 +31,7 @@ type CartContextType = {
   addItem: (item: CartItem) => void
 
   updateQty: (
-    productId: string,
+    id: string,
     variantId: string,
     delta: number
   ) => void

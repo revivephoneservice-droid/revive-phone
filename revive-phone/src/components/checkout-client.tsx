@@ -221,14 +221,14 @@ export function CheckoutClient() {
                   <div className="flex-1">
                     <div className="flex justify-between items-start text-sm font-semibold">
                       {item.title}
-                      <button onClick={() => removeItem(item.id)}><Trash2 className="size-4 text-muted-foreground hover:text-destructive" /></button>
+                      <button onClick={() => removeItem(item.id, item.variantId)}><Trash2 className="size-4 text-muted-foreground hover:text-destructive" /></button>
                     </div>
-                    <p className="text-xs text-muted-foreground">{item.variant}</p>
+                    <p className="text-xs text-muted-foreground">{item.variantId}</p>
                     <div className="mt-2 flex items-center justify-between">
                       <div className="flex items-center gap-1 border rounded-full">
-                        <QtyButton label="Зменшити" onClick={() => updateQty(item.id, -1)}><Minus className="size-3.5" /></QtyButton>
+                        <QtyButton label="Зменшити" onClick={() => updateQty(item.id, item.variantId, -1)}><Minus className="size-3.5" /></QtyButton>
                         <span className="w-6 text-center text-sm">{item.qty}</span>
-                        <QtyButton label="Збільшити" onClick={() => updateQty(item.id, 1)}><Plus className="size-3.5" /></QtyButton>
+                        <QtyButton label="Збільшити" onClick={() => updateQty(item.id, item.variantId, 1)}><Plus className="size-3.5" /></QtyButton>
                       </div>
                       <span className="text-sm font-bold tabular-nums">{formatPrice(item.price * item.qty)} ₴</span>
                     </div>
